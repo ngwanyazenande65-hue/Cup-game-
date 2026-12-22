@@ -124,7 +124,7 @@ jobs:
                   else startForeground(1, n);
                   buildPanel();
 
-                  HandlerThread t = new HandlerThread("vision", Process.THREAD_PRIORITY_DISPLAY);
+                  HandlerThread t = new HandlerThread("vision", android.os.Process.THREAD_PRIORITY_DISPLAY);
                   t.start();
                   worker = new Handler(t.getLooper());
                   DisplayMetrics d = new DisplayMetrics();
