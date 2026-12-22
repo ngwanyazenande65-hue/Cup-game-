@@ -103,6 +103,7 @@ jobs:
               MediaProjection projection;
               Handler worker, ui = new Handler(Looper.getMainLooper());
               volatile boolean paused, replaying;
+              volatile int slow = 10;
               int state = WAIT, target, ballFrames, noBall, top, bottom;
               float[][] pos = new float[3][2], vel = new float[3][2], home = new float[3][2];
               long[] seen = new long[3];
@@ -172,7 +173,13 @@ jobs:
                   Button stop = new Button(this);
                   stop.setText("X");
                   stop.setOnClickListener(v -> stopSelf());
-                  row.addView(pause); row.addView(again); row.addView(stop);
+                  Button speed = new Button(this);
+                  speed.setText("10x");
+                  speed.setOnClickListener(v -> {
+                      slow = slow == 10 ? 20 : slow == 20 ? 5 : 10;
+                      speed.setText(slow + "x");
+                  });
+                  row.addView(pause); row.addView(again); row.addView(speed); row.addView(stop);
                   video = new ImageView(this);
                   video.setAdjustViewBounds(true);
                   video.setVisibility(View.GONE);
@@ -296,9 +303,9 @@ jobs:
                   }
                   if (moved && now - seen[target] > 250) unsure = true;
 
-                  if (moved && film.size() < 400) {
+                  if (film.size() < 600) {
                       Frame f = new Frame();
-                      f.img = Bitmap.createBitmap(color, w, rh, Bitmap.Config.ARGB_8888);
+                      f.img = Bitmap.createBitmap(color, w, rh, Bitmap.Config.RGB_565);
                       f.t = now;
                       f.x = pos[target][0];
                       f.y = pos[target][1] - y0;
@@ -323,13 +330,13 @@ jobs:
                   if (!rest && now - lastMove < 2500) return;
                   if (!rest) unsure = true;
                   state = DONE;
-                  if (slot < 0) { say("Lost it. Tap Replay"); }
-                  else say(new String[]{"LEFT", "MIDDLE", "RIGHT"}[slot] + (unsure ? " (not sure)" : ""));
-                  if (unsure) replay();
+                  say("Watch the replay");
+                  replay();
               }
 
               void replay() {
-                  if (replaying || film.isEmpty() || state != DONE) return;
+                  if (replaying || film.isEmpty() || (state != DONE && state != TRACKING)) return;
+                  state = DONE;
                   replaying = true;
                   ui.post(() -> video.setVisibility(View.VISIBLE));
                   play(0);
@@ -342,13 +349,10 @@ jobs:
                       return;
                   }
                   Frame f = film.get(i);
-                  Bitmap b = f.img.copy(Bitmap.Config.ARGB_8888, true);
-                  Paint p = new Paint();
-                  p.setColor(Color.BLUE);
-                  new Canvas(b).drawCircle(f.x, f.y, cupW * 0.2f, p);
+                  Bitmap b = f.img;
                   ui.post(() -> video.setImageBitmap(Bitmap.createScaledBitmap(b, b.getWidth() * 2, b.getHeight() * 2, true)));
-                  long wait = i + 1 < film.size() ? (film.get(i + 1).t - f.t) * 3 : 800;
-                  worker.postDelayed(() -> play(i + 1), Math.min(wait, 800));
+                  long wait = i + 1 < film.size() ? (film.get(i + 1).t - f.t) * slow : 1500;
+                  worker.postDelayed(() -> play(i + 1), Math.max(100, Math.min(wait, 2000)));
               }
 
               List<Blob> blobs(byte[] m, int w, int h, int min) {
