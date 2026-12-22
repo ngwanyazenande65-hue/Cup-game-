@@ -29,7 +29,7 @@ jobs:
             <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
             <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
             <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
-            <application android:label="Cup Tracker">
+            <application android:label="Cup Tracker" android:largeHeap="true">
               <activity android:name=".MainActivity" android:exported="true">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN"/>
@@ -183,7 +183,8 @@ jobs:
                   video = new ImageView(this);
                   video.setAdjustViewBounds(true);
                   video.setVisibility(View.GONE);
-                  panel.addView(label); panel.addView(row); panel.addView(video);
+                  panel.addView(label); panel.addView(row); panel.addView(video, new LinearLayout.LayoutParams(
+                          getResources().getDisplayMetrics().widthPixels, -2));
                   lp = new WindowManager.LayoutParams(-2, -2,
                           WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                           WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
@@ -303,9 +304,17 @@ jobs:
                   }
                   if (moved && now - seen[target] > 250) unsure = true;
 
-                  if (film.size() < 600) {
+                  if (film.size() < 300) {
                       Frame f = new Frame();
-                      f.img = Bitmap.createBitmap(color, w, rh, Bitmap.Config.RGB_565);
+                      ByteBuffer part = buf.duplicate();
+                      part.clear();
+                      int stride = pl.getRowStride(), from = y0 * 2 * stride;
+                      int rows = Math.min(rh * 2, (part.capacity() - from) / stride);
+                      part.position(from);
+                      part.limit(from + rows * stride);
+                      Bitmap full = Bitmap.createBitmap(stride / pl.getPixelStride(), rows, Bitmap.Config.ARGB_8888);
+                      full.copyPixelsFromBuffer(part);
+                      f.img = Bitmap.createBitmap(full, 0, 0, img.getWidth(), rows).copy(Bitmap.Config.RGB_565, false);
                       f.t = now;
                       f.x = pos[target][0];
                       f.y = pos[target][1] - y0;
@@ -350,7 +359,7 @@ jobs:
                   }
                   Frame f = film.get(i);
                   Bitmap b = f.img;
-                  ui.post(() -> video.setImageBitmap(Bitmap.createScaledBitmap(b, b.getWidth() * 2, b.getHeight() * 2, true)));
+                  ui.post(() -> video.setImageBitmap(b));
                   long wait = i + 1 < film.size() ? (film.get(i + 1).t - f.t) * slow : 1500;
                   worker.postDelayed(() -> play(i + 1), Math.max(100, Math.min(wait, 2000)));
               }
