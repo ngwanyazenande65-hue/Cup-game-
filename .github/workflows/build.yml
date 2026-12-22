@@ -226,9 +226,10 @@ jobs:
                   cups.sort((a, b) -> Float.compare(a.x, b.x));
                   long now = SystemClock.uptimeMillis();
 
-                  int under = -1;
+                  int under = -1, orbs = 0;
                   if (cups.size() == 3)
                       for (Blob ball : blobs(orange, w, rh, 30)) {
+                      orbs++;
                           if (ball.w / ball.h < 0.7f || ball.w / ball.h > 1.4f) continue;
                           for (int k = 0; k < 3; k++) {
                               Blob c = cups.get(k);
@@ -238,7 +239,7 @@ jobs:
                           }
                       }
                   ballFrames = under >= 0 ? ballFrames + 1 : 0;
-                  if (ballFrames >= 2) {
+                  if (ballFrames >= 1) {
                       float floor = Math.max(cups.get(0).y, Math.max(cups.get(1).y, cups.get(2).y));
                       cupW = cups.get(under).w;
                       cupH = cups.get(under).h;
@@ -259,7 +260,8 @@ jobs:
                       return;
                   }
                   if (state == SHOWING && under < 0 && ++noBall >= 3) { state = TRACKING; say("Tracking..."); }
-                  if (state != TRACKING) return;
+                  if (state == WAIT) say("Watching: cups " + cups.size() + ", ball " + orbs);
+              if (state != TRACKING) return;
 
                   cups.removeIf(c -> c.w > cupW * 1.25f || c.w < cupW * 0.75f);
                   float[][] guess = new float[3][2];
